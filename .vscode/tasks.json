@@ -1,0 +1,26 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build TerraForge3D (Release)",
+			"type": "shell",
+			"command": "cmake",
+			"args": [
+				"-S",
+				".",
+				"-B",
+				"build",
+				"-DCMAKE_BUILD_TYPE=Release",
+				"&&",
+				"cmake",
+				"--build",
+				"build",
+				"--config",
+				"Release",
+				"-j8"
+			],
+			"isBackground": false,
+			"group": "build"
+		}
+	]
+}

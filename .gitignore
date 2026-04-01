@@ -5,7 +5,6 @@ vendor/premake
 vendor/astyle
 scripts/__pycache__
 ghpages
-.vscode
 
 **.sln
 **.vcxproj
