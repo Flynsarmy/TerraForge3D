@@ -64,6 +64,12 @@ file(GLOB_RECURSE SOURCES
 
 add_executable(${EXECUTABLE_NAME} ${SOURCES})
 
+add_custom_command(TARGET ${EXECUTABLE_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/Binaries/Data"
+        "$<TARGET_FILE_DIR:${EXECUTABLE_NAME}>/Data"
+)
+
 target_link_libraries(${EXECUTABLE_NAME} 
     glfw
     ${GLFW_LIBRARIES}

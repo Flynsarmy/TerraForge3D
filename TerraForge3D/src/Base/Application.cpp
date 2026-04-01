@@ -26,6 +26,35 @@ static void InitGlad()
 	}
 }
 
+static void EnsureRequiredOpenGLSupport()
+{
+	GLint majorVersion = 0;
+	GLint minorVersion = 0;
+	glGetIntegerv(GL_MAJOR_VERSION, &majorVersion);
+	glGetIntegerv(GL_MINOR_VERSION, &minorVersion);
+
+	if (majorVersion > 4 || (majorVersion == 4 && minorVersion >= 3))
+	{
+		return;
+	}
+
+	std::string message = "TerraForge3D requires OpenGL 4.3 for its GLSL 430 shaders. Detected OpenGL ";
+	const GLubyte* versionString = glGetString(GL_VERSION);
+	if (versionString)
+	{
+		message += reinterpret_cast<const char*>(versionString);
+	}
+	else
+	{
+		message += std::to_string(majorVersion) + "." + std::to_string(minorVersion);
+	}
+	#ifdef __APPLE__
+	message += ". macOS system OpenGL tops out at 4.1, so this build cannot run correctly on the platform driver.";
+	#endif
+	Log(message.c_str());
+	std::exit(-1);
+}
+
 static void InitImGui(std::string &configPath)
 {
 	IMGUI_CHECKVERSION();
@@ -95,6 +124,7 @@ void Application::Init()
 	isActive = true;
 	s_App = this;
 	InitGlad();
+	EnsureRequiredOpenGLSupport();
 	InitImGui(windowConfigPath);
 }
 

@@ -15,20 +15,34 @@ bool BiomeManager::AddBaseShapeGenerator(const std::string& config)
 bool BiomeManager::LoadUpResources()
 {
 	const std::string baseShapeGeneratorsDir = m_AppState->constants.shadersDir + PATH_SEPARATOR "generation" PATH_SEPARATOR "base_shape";
-	for (auto& directoryEntry : std::filesystem::recursive_directory_iterator(baseShapeGeneratorsDir))
+	if (PathExist(baseShapeGeneratorsDir))
 	{
-		if (!directoryEntry.is_directory() && directoryEntry.path().extension() == ".glsl")
+		try
 		{
-			const std::string config = ReadShaderSourceFile(directoryEntry.path().string(), &s_TempBool);
-			if (!s_TempBool) continue;
-			if (!AddBaseShapeGenerator(config)) Log("ERROR: Failed to load base shape generator " + directoryEntry.path().string());
+			for (auto& directoryEntry : std::filesystem::recursive_directory_iterator(baseShapeGeneratorsDir))
+			{
+				if (!directoryEntry.is_directory() && directoryEntry.path().extension() == ".glsl")
+				{
+					const std::string config = ReadShaderSourceFile(directoryEntry.path().string(), &s_TempBool);
+					if (!s_TempBool) continue;
+					if (!AddBaseShapeGenerator(config)) Log("ERROR: Failed to load base shape generator " + directoryEntry.path().string());
+				}
+			}
 		}
+		catch (const std::filesystem::filesystem_error& err)
+		{
+			Log("ERROR: Failed to enumerate base shape generators from " + baseShapeGeneratorsDir + " : " + err.what());
+		}
+	}
+	else
+	{
+		Log("ERROR: Missing base shape generator shader directory: " + baseShapeGeneratorsDir);
 	}
 	m_BaseNoiseGenerator = std::make_shared<BiomeBaseNoiseGenerator>(m_AppState);
 	m_DEMBaseShapeGenerator = std::make_shared<DEMBaseShapeGenerator>(m_AppState);
 	m_CustomBaseShape = std::make_shared<BiomeCustomBaseShape>(m_AppState);
 	m_MaskEditor = std::make_shared<MaskEditor>(m_AppState, glm::vec3(m_Color.x, m_Color.y, m_Color.z));
-	return true;
+	return !m_BaseShapeGenerators.empty();
 }
 
 BiomeManager::BiomeManager(ApplicationState* appState)
@@ -77,7 +91,10 @@ void BiomeManager::Update(GeneratorData* swapBuffer, GeneratorTexture* seedTextu
 	{
 		if (m_SelectedBaseShapeGeneratorMode == BiomeBaseShapeGeneratorMode_Algorithm) 
 		{
-			m_BaseShapeGenerators[m_SelectedBaseShapeGenerator]->Update(m_Data.get(), seedTexture);
+			if (!m_BaseShapeGenerators.empty())
+			{
+				m_BaseShapeGenerators[m_SelectedBaseShapeGenerator]->Update(m_Data.get(), seedTexture);
+			}
 		}
 		else if (m_SelectedBaseShapeGeneratorMode == BiomeBaseShapeGeneratorMode_GlobalElevation)
 		{
@@ -125,7 +142,11 @@ bool BiomeManager::ShowBaseShapeSettings()
 
 	if (m_SelectedBaseShapeGeneratorMode == BiomeBaseShapeGeneratorMode_Algorithm)
 	{
-		if (ImGui::BeginCombo("Style", m_BaseShapeGenerators[m_SelectedBaseShapeGenerator]->GetName().c_str()))
+		if (m_BaseShapeGenerators.empty())
+		{
+			ImGui::TextWrapped("No algorithmic base shape generators were loaded. Check the Data/shaders/generation/base_shape assets.");
+		}
+		else if (ImGui::BeginCombo("Style", m_BaseShapeGenerators[m_SelectedBaseShapeGenerator]->GetName().c_str()))
 		{
 			for (int i = 0; i < static_cast<int32_t>(m_BaseShapeGenerators.size()); i++)
 			{
@@ -135,7 +156,10 @@ bool BiomeManager::ShowBaseShapeSettings()
 			}
 			ImGui::EndCombo();
 		}
-		BIOME_UI_PROPERTY(m_BaseShapeGenerators[m_SelectedBaseShapeGenerator]->ShowSettings());
+		if (!m_BaseShapeGenerators.empty())
+		{
+			BIOME_UI_PROPERTY(m_BaseShapeGenerators[m_SelectedBaseShapeGenerator]->ShowSettings());
+		}
 	}
 	else if (m_SelectedBaseShapeGeneratorMode == BiomeBaseShapeGeneratorMode_GlobalElevation)
 	{

@@ -5,10 +5,20 @@
 #include <iostream>
 
 static bool isGLFWInitialized = false;
+static int g_GLContextMajor = 4;
+static int g_GLContextMinor = 3;
 
 static void GLFWErrorCallback(int error, const char *description)
 {
 	fprintf(stderr, "GLFW Error: %d: %s\n", error, description);
+}
+
+static void SetOpenGLContextWindowHints(int major, int minor)
+{
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, major);
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, minor);
+	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 }
 
 static void InitGLFW()
@@ -26,10 +36,10 @@ static void InitGLFW()
 
 	glfwSetErrorCallback(GLFWErrorCallback);
 	glfwWindowHint(GLFW_MAXIMIZED, GL_TRUE);
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+	#ifdef __APPLE__
+	g_GLContextMinor = 1;
+	#endif
+	SetOpenGLContextWindowHints(g_GLContextMajor, g_GLContextMinor);
 	isGLFWInitialized = true;
 }
 
@@ -38,11 +48,19 @@ Window::Window(std::string title)
 {
 	InitGLFW();
 	m_Window = glfwCreateWindow(640, 480, title.c_str(), NULL, NULL);
+	if (!m_Window && (g_GLContextMajor > 4 || (g_GLContextMajor == 4 && g_GLContextMinor > 1)))
+	{
+		std::cout << "Falling back to OpenGL 4.1 context..." << std::endl;
+		g_GLContextMajor = 4;
+		g_GLContextMinor = 1;
+		SetOpenGLContextWindowHints(g_GLContextMajor, g_GLContextMinor);
+		m_Window = glfwCreateWindow(640, 480, title.c_str(), NULL, NULL);
+	}
 
 	if (!m_Window)
 	{
 		glfwTerminate();
-		std::cout << "Error in creating window!" << std::endl;
+		std::cout << "Error in creating window! Requested OpenGL " << g_GLContextMajor << "." << g_GLContextMinor << std::endl;
 		exit(-1);
 	}
 

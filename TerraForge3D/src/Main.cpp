@@ -23,6 +23,26 @@
 
 #include "Misc/CustomInspector.h"
 
+namespace
+{
+	std::string GetBundledDataDir(const std::string& executableDir)
+	{
+		const std::string stagedDataDir = executableDir + PATH_SEPARATOR "Data";
+		if (PathExist(stagedDataDir + PATH_SEPARATOR "shaders"))
+		{
+			return stagedDataDir;
+		}
+
+		const std::string repoDataDir = executableDir + PATH_SEPARATOR ".." PATH_SEPARATOR "Binaries" PATH_SEPARATOR "Data";
+		if (PathExist(repoDataDir + PATH_SEPARATOR "shaders"))
+		{
+			return repoDataDir;
+		}
+
+		return stagedDataDir;
+	}
+}
+
 static ApplicationState* appState;
 static Application* mainApp;
 
@@ -50,12 +70,15 @@ class MyApp : public Application
 public:
 	virtual void OnPreload() override
 	{
+		const std::string executableDir = GetExecutableDir();
+		const std::string writableDataDir = executableDir + PATH_SEPARATOR "Data";
+		const std::string bundledDataDir = GetBundledDataDir(executableDir);
 		SetTitle("TerraForge3D - Jaysmito Mukherjee");
-		MkDir(GetExecutableDir() + PATH_SEPARATOR "Data" PATH_SEPARATOR "logs");
-		SetLogsDir(GetExecutableDir() + PATH_SEPARATOR "Data" PATH_SEPARATOR "logs");
-		SetWindowConfigPath(GetExecutableDir() + PATH_SEPARATOR "Data" PATH_SEPARATOR "configs" PATH_SEPARATOR "windowconfigs.terr3d");
-		MkDir(GetExecutableDir() + PATH_SEPARATOR "Data" PATH_SEPARATOR "cache" PATH_SEPARATOR "autosave");
-		MkDir(GetExecutableDir() + PATH_SEPARATOR "Data" PATH_SEPARATOR "temp");
+		MkDir(writableDataDir + PATH_SEPARATOR "logs");
+		SetLogsDir(writableDataDir + PATH_SEPARATOR "logs");
+		SetWindowConfigPath(bundledDataDir + PATH_SEPARATOR "configs" PATH_SEPARATOR "windowconfigs.terr3d");
+		MkDir(writableDataDir + PATH_SEPARATOR "cache" PATH_SEPARATOR "autosave");
+		MkDir(writableDataDir + PATH_SEPARATOR "temp");
 	}
 
 	virtual void OnUpdate(float deltatime) override
@@ -163,19 +186,26 @@ public:
 		SetUpIcon();
 		appState = new ApplicationState();
 		appState->mainApp = mainApp;
-		appState->constants.executableDir = GetExecutableDir(); 
-		appState->constants.dataDir = appState->constants.executableDir + PATH_SEPARATOR "Data";
-		appState->constants.cacheDir = appState->constants.dataDir + PATH_SEPARATOR "cache";
-		appState->constants.texturesDir = appState->constants.dataDir + PATH_SEPARATOR "textures";
+		appState->constants.executableDir = GetExecutableDir();
+		const std::string writableDataDir = appState->constants.executableDir + PATH_SEPARATOR "Data";
+		const std::string bundledDataDir = GetBundledDataDir(appState->constants.executableDir);
+		appState->constants.dataDir = bundledDataDir;
+		appState->constants.cacheDir = writableDataDir + PATH_SEPARATOR "cache";
+		appState->constants.texturesDir = bundledDataDir + PATH_SEPARATOR "textures";
 		appState->constants.projectsDir = appState->constants.cacheDir + PATH_SEPARATOR "project_data";
-		appState->constants.tempDir = appState->constants.dataDir + PATH_SEPARATOR "temp";
-		appState->constants.shadersDir = appState->constants.dataDir + PATH_SEPARATOR "shaders";
-		appState->constants.fontsDir = appState->constants.dataDir + PATH_SEPARATOR "fonts";
-		appState->constants.liscensesDir = appState->constants.dataDir + PATH_SEPARATOR "licenses";
-		appState->constants.configsDir = appState->constants.dataDir + PATH_SEPARATOR "configs";
-		appState->constants.logsDir = appState->constants.dataDir + PATH_SEPARATOR "logs";
-		appState->constants.modelsDir = appState->constants.dataDir + PATH_SEPARATOR "models";
-		appState->constants.stylesDir = appState->constants.dataDir + PATH_SEPARATOR "styles";
+		appState->constants.tempDir = writableDataDir + PATH_SEPARATOR "temp";
+		appState->constants.shadersDir = bundledDataDir + PATH_SEPARATOR "shaders";
+		appState->constants.fontsDir = bundledDataDir + PATH_SEPARATOR "fonts";
+		appState->constants.liscensesDir = bundledDataDir + PATH_SEPARATOR "licenses";
+		appState->constants.configsDir = bundledDataDir + PATH_SEPARATOR "configs";
+		appState->constants.logsDir = writableDataDir + PATH_SEPARATOR "logs";
+		appState->constants.modelsDir = bundledDataDir + PATH_SEPARATOR "models";
+		appState->constants.stylesDir = bundledDataDir + PATH_SEPARATOR "styles";
+
+		if (bundledDataDir != writableDataDir)
+		{
+			Log("Using bundled assets from " + bundledDataDir);
+		}
 
 		ImGui::GetStyle().WindowMenuButtonPosition = ImGuiDir_None;
 		
